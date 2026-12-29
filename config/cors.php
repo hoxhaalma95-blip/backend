@@ -1,0 +1,1 @@
+'allowed_origins' => explode(',', env('FRONTEND_URL', 'http://localhost:5173')),
