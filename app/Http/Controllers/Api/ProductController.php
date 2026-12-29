@@ -10,6 +10,12 @@ use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
+    // Disku ku ruhen fotot: 'public' lokalisht, 's3' (bucket) online
+    private function disk(): string
+    {
+        return config('filesystems.media', 'public');
+    }
+
     // Shfaq produktet dhe fotografitë e tyre
     public function index()
     {
@@ -35,15 +41,14 @@ class ProductController extends Controller
             'category' => 'nullable|string|max:255',
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
-            
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:20480',
-'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:20480',
+            'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:20480',
             'is_active' => 'sometimes|boolean',
         ]);
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')
-                ->store('products', 'public');
+                ->store('products', $this->disk());
         }
 
         $validated['slug'] = Str::slug($validated['name'])
@@ -54,7 +59,7 @@ class ProductController extends Controller
         // Ruaj fotografitë shtesë
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
-                $path = $image->store('products/gallery', 'public');
+                $path = $image->store('products/gallery', $this->disk());
 
                 $product->images()->create([
                     'image_path' => $path,
@@ -79,19 +84,18 @@ class ProductController extends Controller
             'category' => 'nullable|string|max:255',
             'price' => 'sometimes|required|numeric|min:0',
             'stock' => 'sometimes|required|integer|min:0',
-        'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:20480',
-'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:20480',
-            'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:5120',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:20480',
+            'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:20480',
             'is_active' => 'sometimes|boolean',
         ]);
 
         if ($request->hasFile('image')) {
             if ($product->image) {
-                Storage::disk('public')->delete($product->image);
+                Storage::disk($this->disk())->delete($product->image);
             }
 
             $validated['image'] = $request->file('image')
-                ->store('products', 'public');
+                ->store('products', $this->disk());
         }
 
         if (isset($validated['name'])) {
@@ -104,7 +108,7 @@ class ProductController extends Controller
         // Shto fotografi të reja pa fshirë ato ekzistuese
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
-                $path = $image->store('products/gallery', 'public');
+                $path = $image->store('products/gallery', $this->disk());
 
                 $product->images()->create([
                     'image_path' => $path,
@@ -123,7 +127,7 @@ class ProductController extends Controller
     {
         $image = \App\Models\ProductImage::findOrFail($id);
 
-        Storage::disk('public')->delete($image->image_path);
+        Storage::disk($this->disk())->delete($image->image_path);
 
         $image->delete();
 
@@ -138,11 +142,11 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         foreach ($product->images as $image) {
-            Storage::disk('public')->delete($image->image_path);
+            Storage::disk($this->disk())->delete($image->image_path);
         }
 
         if ($product->image) {
-            Storage::disk('public')->delete($product->image);
+            Storage::disk($this->disk())->delete($product->image);
         }
 
         $product->delete();
